@@ -1,0 +1,167 @@
+<?xml version="1.0"?>
+<!--
+  Template Community Apps de Sinkeo Drive (PKG-002, PKG-019, ADR-090).
+
+  Source unique : ce fichier. Community Apps ne lit que des dépôts PUBLICS, et celui-ci est
+  privé : il est recopié tel quel sous le nom sinkeo-drive.xml à la racine du dépôt public
+  renaldsouder/sinkeo-drive, à côté de ca_profile.xml, LICENSE et icon.png
+  (docker/community-apps/, procédure dans docs/COMMUNITY-APPS.md). TemplateURL et Icon pointent
+  donc vers ce dépôt public, jamais vers celui-ci.
+
+  Nom affiché : « Sinkeo-Drive » (choix de Renald, 02/12/2026). <Name> est à la fois le titre de
+  la fiche dans l'App Store et le nom du conteneur créé ; la marque Unraid appartient à Lime
+  Technology (BIZ-002, ADR-075), on ne l'écrit que dans « for Unraid ». L'image
+  (ghcr.io/renaldsouder/unraid-drive) et le dossier /mnt/user/appdata/unraid-drive restent des
+  noms techniques : un conteneur déjà installé ne change pas.
+
+  Les textes visibles sont en anglais : la communauté Unraid l'est, et Community Apps n'a pas de
+  traduction des fiches. La présentation française va dans le fil de support (docs/COMMUNITY-APPS.md).
+  Les commentaires restent en français, comme le reste du projet.
+
+  Installation manuelle, sans passer par Community Apps : déposer ce fichier dans
+  /boot/config/plugins/dockerMan/templates-user/ sur l'Unraid, puis Docker > Add Container et le
+  choisir dans la liste « User templates ».
+-->
+<Container version="2">
+  <Name>Sinkeo-Drive</Name>
+  <Repository>ghcr.io/renaldsouder/unraid-drive:latest</Repository>
+  <Registry>https://github.com/renaldsouder/unraid-drive/pkgs/container/unraid-drive</Registry>
+  <Branch>
+    <Tag>latest</Tag>
+    <TagDescription>Latest stable release</TagDescription>
+  </Branch>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <!-- À remplacer par l'adresse du fil de support du forum Unraid une fois créé (docs/COMMUNITY-APPS.md, étape 3). -->
+  <Support>https://github.com/renaldsouder/sinkeo-drive/issues</Support>
+  <Project>https://github.com/renaldsouder/sinkeo-drive</Project>
+  <Overview>
+    Sinkeo Drive, the Drive for Unraid: a folder on your Windows PC kept in sync with a share on
+    your server, in real time, both ways - the kind of desktop sync client NAS users know from
+    other platforms, running entirely on your own server.
+    [br][br]
+    Install this container, map the shares you want to sync under /data, then install the Windows
+    client on your PC and pick a folder. That is the whole setup.
+    [br][br]
+    - Your files stay normal files on your share. No proprietary format, no opaque container - SMB,
+    rsync and everything else keep working.
+    [br]
+    - Nothing is ever lost or silently overwritten. When two sides disagree you get a conflict copy,
+    and deleted files and previous versions stay recoverable for 30 days.
+    [br]
+    - Real time in both directions: what you save reaches your other devices in seconds, and what
+    you change directly on the share is picked up too.
+    [br]
+    - Files on demand: browse the whole share from Windows Explorer, download a file when you open it.
+    [br]
+    - Encrypted connection (HTTPS on port 8443) with the server certificate pinned at pairing.
+    [br]
+    - Nothing depends on an online service. Everything runs on your own server, licence included.
+    [br][br]
+    Free edition: 1 user, 2 devices, 1 synced share, no time limit. The Pro licence (unlimited
+    users, devices and shares) is bought once per server and checked offline.
+    [br][br]
+    Map each share you want to sync as its own path: /data/Documents for /mnt/user/Documents,
+    /data/Photos for /mnt/user/Photos, and so on. Never map /mnt/user as a whole - if you do,
+    Unraid's own shares (appdata, system, domains, isos, cache) are skipped rather than
+    synchronised. You can change that list in the advanced settings.
+    [br][br]
+    Sinkeo Drive is an independent product by Microindigo. It is not made, endorsed or supported
+    by Lime Technology; Unraid is their trademark.
+  </Overview>
+  <Category>Backup: Productivity: Tools:Utilities</Category>
+  <License>Proprietary - free edition, Pro licence sold once per server</License>
+  <WebUI>http://[IP]:[PORT:8480]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/renaldsouder/sinkeo-drive/main/sinkeo-drive.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/renaldsouder/sinkeo-drive/main/icon.png</Icon>
+  <ExtraParams/>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>The Windows client, installed on each PC: download it from https://github.com/renaldsouder/sinkeo-drive/releases</Requires>
+
+  <Config Name="WebUI Port" Target="8480" Default="8480" Mode="tcp"
+          Description="Port for the web administration and for the clients."
+          Type="Port" Display="always" Required="true" Mask="false">8480</Config>
+
+  <!-- ADR-071 : le port chiffré des postes. Un conteneur installé avant lui ne l'a pas : Unraid
+       n'ajoute pas un port à un conteneur existant, il faut l'éditer et ajouter ce port. Tant
+       qu'il manque, les postes continuent en clair sur 8480 et « doctor » le dit. -->
+  <Config Name="HTTPS Port" Target="8443" Default="8443" Mode="tcp"
+          Description="Encrypted port for the Windows clients. They switch to it on their own and pin the server's certificate; its fingerprint is on the dashboard."
+          Type="Port" Display="always" Required="true" Mask="false">8443</Config>
+
+  <!-- /config porte la base, les blocs des anciennes versions, la corbeille et les clés de
+       session : il doit être dimensionné pour la rétention (ADR-018), pas juste pour une base. -->
+  <Config Name="Config Storage" Target="/config" Default="/mnt/user/appdata/unraid-drive" Mode="rw"
+          Description="Database, logs, previous versions and trash. Sized for 30 days of retention, not just a database."
+          Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/unraid-drive</Config>
+
+  <!-- Un share par mapping. RootDiscovery déclare un root par sous-dossier de /data : mapper
+       /mnt/user ferait de appdata, system, domains et isos autant de dossiers synchronisés. -->
+  <Config Name="Share to sync" Target="/data/Documents" Default="/mnt/user/Documents" Mode="rw"
+          Description="A share to synchronise. Add one path per share - Target /data/Photos for /mnt/user/Photos, and so on. Never map /mnt/user itself."
+          Type="Path" Display="always" Required="true" Mask="false">/mnt/user/Documents</Config>
+
+  <Config Name="PUID" Target="PUID" Default="99" Mode=""
+          Description="User id owning the files written on the share. 99 (nobody) on a standard Unraid."
+          Type="Variable" Display="always" Required="true" Mask="false">99</Config>
+
+  <Config Name="PGID" Target="PGID" Default="100" Mode=""
+          Description="Group id owning the files written on the share. 100 (users) on a standard Unraid."
+          Type="Variable" Display="always" Required="true" Mask="false">100</Config>
+
+  <!-- Optionnel : l'assistant web du premier démarrage fait la même chose sans variable.
+       Changer cette valeur plus tard ne réinitialise rien - ce serait une porte dérobée. -->
+  <Config Name="Admin Password" Target="ADMIN_PASSWORD" Default="" Mode=""
+          Description="Optional. Creates the &quot;admin&quot; account on first start, 8 characters minimum. Leave empty to set it in the web setup wizard instead. Changing it later does nothing."
+          Type="Variable" Display="always" Required="false" Mask="true"/>
+
+  <!-- 000 par convention Unraid : ses propres partages naissent en 0666/0777, et un conteneur
+       qui écrit en 0644 produit des fichiers que l'utilisateur ne peut plus effacer par SMB —
+       c'est la raison d'être de « Docker Safe New Permissions » (SRV-037, ADR-059). -->
+  <Config Name="File Creation Mask" Target="UMASK" Default="000" Mode=""
+          Description="Permissions of the files written on your shares. 000 gives 0666 files and 0777 folders, which is what Unraid itself does - anything else and you may not be able to delete your own files over SMB. Use 002 only if every SMB account is in the &quot;users&quot; group."
+          Type="Variable" Display="advanced" Required="false" Mask="false">000</Config>
+
+  <Config Name="Log Level" Target="LOG_LEVEL" Default="Information" Mode=""
+          Description="Verbose, Debug, Information, Warning, Error. Information is the right answer unless you are chasing a bug."
+          Type="Variable" Display="advanced" Required="false" Mask="false">Information</Config>
+
+  <!-- WATCH_NAS=false ne se justifie qu'en diagnostic : sans elle, une modification faite par SMB
+       reste invisible jusqu'au prochain démarrage. -->
+  <!-- Garde-fou, pas simple avertissement (ADR-021) : mapper /mnt/user est l'erreur naturelle,
+       et indexer appdata ce sont les bases vivantes de tous les autres conteneurs. Vider la
+       variable lève le filtre - le produit protège par défaut, il n'interdit pas. -->
+  <Config Name="Ignored Shares" Target="IGNORED_ROOTS" Default="appdata,system,domains,isos,cache" Mode=""
+          Description="Folder names under /data that never become sync roots. Defaults to Unraid's own shares. Case-insensitive, comma separated. Empty this field to synchronise them anyway - the list replaces the default, it does not add to it."
+          Type="Variable" Display="advanced" Required="false" Mask="false">appdata,system,domains,isos,cache</Config>
+
+  <Config Name="Verification Pass (hours)" Target="RESCAN_HOURS" Default="24" Mode=""
+          Description="How often the server re-reads every file to verify it, in hours. Day to day it trusts size and timestamp, which is fast; this pass is what catches a file rewritten with both preserved. Set to 0 to switch it off on a very large share you would rather leave sleeping."
+          Type="Variable" Display="advanced" Required="false" Mask="false">24</Config>
+
+  <!-- Un certificat personnalisé (Let's Encrypt). Les chemins sont ceux vus DANS le conteneur :
+       le dossier qui les contient doit être monté, en lecture seule suffit. Vides, le serveur
+       garde son propre certificat auto-signé dans /config/tls. -->
+  <Config Name="TLS Certificate" Target="TLS_CERT_FILE" Default="" Mode=""
+          Description="Optional. Path inside the container to your own certificate (PEM, full chain), e.g. from Let's Encrypt. Leave empty to use the server's self-signed certificate. A renewed file is picked up without a restart."
+          Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+
+  <Config Name="TLS Private Key" Target="TLS_KEY_FILE" Default="" Mode=""
+          Description="Optional. Path inside the container to the private key of that certificate (PEM)."
+          Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+
+  <Config Name="Watch Shares" Target="WATCH_NAS" Default="true" Mode=""
+          Description="Watch the shares for changes made outside the clients, over SMB for instance. Only turn this off to diagnose something: with it off, such changes stay invisible until the next restart."
+          Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
+
+  <!-- ADR-086 : c'est le navigateur de l'administrateur qui lit la source des versions, jamais le NAS. -->
+  <Config Name="Check For Updates" Target="CHECK_UPDATES" Default="true" Mode=""
+          Description="Show a banner on the dashboard when a newer Sinkeo Drive version is published. Your browser asks GitHub for the latest version number; the server itself never contacts the internet. Set to false to turn it off."
+          Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
+</Container>

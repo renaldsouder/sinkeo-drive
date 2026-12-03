@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profil de l'auteur dans Community Apps. Va à la racine du dépôt public renaldsouder/sinkeo-drive
+     (docs/COMMUNITY-APPS.md). <Profile> non vide est exigé, sinon la soumission est bloquée. -->
+<CommunityApplications>
+  <Profile>Microindigo makes small, dependable software for people who keep their data at home. Sinkeo Drive syncs a Windows folder with an Unraid share in real time, both ways, with nothing in the cloud.</Profile>
+  <Icon>https://raw.githubusercontent.com/renaldsouder/sinkeo-drive/main/icon.png</Icon>
+  <WebPage>https://github.com/renaldsouder/sinkeo-drive</WebPage>
+  <!-- À décommenter avec l'adresse du fil de support, une fois créé (étape 3) :
+  <Forum>https://forums.unraid.net/topic/NNNNN-support-sinkeo-drive/</Forum>
+  -->
+</CommunityApplications>
